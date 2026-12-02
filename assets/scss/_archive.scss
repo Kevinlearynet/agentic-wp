@@ -1,0 +1,104 @@
+/**
+ * Archives, search, pagination
+ */
+.archive {
+  &__header {
+    margin-bottom: 2.5rem;
+  }
+
+  &__description {
+    max-width: 60ch;
+    opacity: 0.75;
+  }
+
+  &__count {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.6;
+    margin: 0.5rem 0 0;
+  }
+}
+
+.no-posts {
+  padding: 60px 0;
+
+  &__title {
+    margin-bottom: 0.5rem;
+  }
+
+  &__desc {
+    opacity: 0.75;
+  }
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 3rem;
+
+  .page-numbers {
+    display: inline-block;
+    padding: 0.6rem 1rem;
+    background: rgba(0, 0, 0, 0.05);
+    color: black;
+    line-height: 1;
+    transition: background 200ms, color 200ms;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.12);
+      color: black;
+    }
+
+    &.current {
+      background: blue;
+      color: white;
+    }
+
+    &.dots {
+      background: none;
+    }
+  }
+}
+
+.search-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+
+  label {
+    flex: 1 1 auto;
+    max-width: 340px;
+  }
+
+  .search-field {
+    font: inherit;
+    width: 100%;
+    padding: 0.7rem 1rem;
+    border: 2px solid rgba(0, 0, 0, 0.15);
+    background: white;
+  }
+
+  .search-submit {
+    font: inherit;
+    padding: 0.7rem 1.25rem;
+    border: 2px solid blue;
+    background: white;
+    color: blue;
+    cursor: pointer;
+    transition: background 200ms, color 200ms;
+
+    &:hover {
+      background: blue;
+      color: white;
+    }
+  }
+}
+
+.post-list__excerpt {
+  font-size: 0.95rem;
+  opacity: 0.75;
+  margin: 0 0 1.5rem;
+}

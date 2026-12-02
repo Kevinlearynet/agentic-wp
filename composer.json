@@ -1,6 +1,6 @@
 {
-    "name": "kevinlearynet/basic-wp",
-    "description": "Minimal custom WordPress theme with modern templating, a lightning fast build process, and no tom foolery.",
+    "name": "kevinlearynet/agentic-wp",
+    "description": "Bare bones, minimal custom WordPress theme with strong basic patterns that AI coding CLIs like Claude Code can work with easily and without errors.",
     "type": "project",
     "license": "MIT",
     "authors": [
@@ -8,8 +8,5 @@
             "name": "Kevinleary.net",
             "email": "Info@kevinleary.net"
         }
-    ],
-    "require": {
-        "twig/twig": "^3.18"
-    }
+    ]
 }

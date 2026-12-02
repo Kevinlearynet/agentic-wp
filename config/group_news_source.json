@@ -1,0 +1,60 @@
+{
+    "key": "group_news_source",
+    "title": "News Source",
+    "fields": [
+        {
+            "key": "field_news_external_url",
+            "label": "External URL",
+            "name": "external_url",
+            "type": "url",
+            "instructions": "Link to the article on the publication's site. When set, opening this news item redirects there.",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "placeholder": "https://example.com/article"
+        },
+        {
+            "key": "field_news_publication",
+            "label": "Publication",
+            "name": "publication",
+            "type": "text",
+            "instructions": "Where the coverage ran, e.g. TechCrunch.",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "maxlength": "",
+            "placeholder": "",
+            "prepend": "",
+            "append": ""
+        }
+    ],
+    "location": [
+        [
+            {
+                "param": "post_type",
+                "operator": "==",
+                "value": "news"
+            }
+        ]
+    ],
+    "menu_order": 0,
+    "position": "side",
+    "style": "default",
+    "label_placement": "top",
+    "instruction_placement": "label",
+    "hide_on_screen": "",
+    "active": true,
+    "description": "",
+    "show_in_rest": 0,
+    "modified": 1756900000
+}

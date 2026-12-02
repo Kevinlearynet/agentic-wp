@@ -1,15 +1,13 @@
 <?php
 
-namespace BasicWP;
-
 /*
- * Local JSON for ACF Fields
+ * Local JSON for Kevinlearynet_ACF Fields
  */
-class ACF {
+class Kevinlearynet_ACF {
   public $path;
 
   /**
-   * Hook into ACF.
+   * Hook into Kevinlearynet_ACF.
    */
   public function __construct() {
     $this->path = get_stylesheet_directory() . '/config';
@@ -37,5 +35,5 @@ class ACF {
 }
 
 if (function_exists('get_fields')) {
-  new ACF();
+  new Kevinlearynet_ACF();
 }

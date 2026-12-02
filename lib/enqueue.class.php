@@ -1,8 +1,6 @@
 <?php
 
-namespace BasicWP;
-
-class Enqueue {
+class Kevinlearynet_Enqueue {
   /**
    * Initialize hooks to enqueue scripts and styles.
    */
@@ -13,7 +11,7 @@ class Enqueue {
   }
 
   public function importmap() {
-    $importmap = file_get_contents(get_stylesheet_directory() . '/static/dist/importmap.json');
+    $importmap = file_get_contents(get_stylesheet_directory() . '/assets/dist/importmap.json');
     $importmap = json_encode(json_decode($importmap));
     ?>
     <script type="importmap">
@@ -30,10 +28,10 @@ class Enqueue {
     $theme_uri = get_stylesheet_directory_uri();
 
     // CSS
-    $css_path = '/static/dist/theme.css';
+    $css_path = '/assets/dist/theme.css';
     if (file_exists($theme_dir . $css_path)) {
       $version = filemtime($theme_dir . $css_path);
-      wp_enqueue_style('basicwp-theme-css', $theme_uri . $css_path, [], $version);
+      wp_enqueue_style('agenticwp-theme-css', $theme_uri . $css_path, [], $version);
     }
 
     // JS
@@ -50,10 +48,10 @@ class Enqueue {
       'id' => 'module-3',
       'import' => 'dynamic',
     ] ];
-    $js_path = '/static/js/theme.js';
+    $js_path = '/assets/js/theme.js';
     if (file_exists($theme_dir . $js_path)) {
       $version = filemtime($theme_dir . $js_path);
-      wp_enqueue_script('basicwp-theme-js', $theme_uri . $js_path, ['jquery'], $version, true);
+      wp_enqueue_script('agenticwp-theme-js', $theme_uri . $js_path, ['jquery'], $version, true);
     }
   }
 
@@ -67,27 +65,27 @@ class Enqueue {
     $theme_uri = get_stylesheet_directory_uri();
 
     // Editor CSS
-    $editor_css_path = '/static/dist/editor.css';
+    $editor_css_path = '/assets/dist/editor.css';
     if (file_exists($theme_dir . $editor_css_path)) {
       $version = filemtime($theme_dir . $editor_css_path);
-      wp_enqueue_style('basicwp-editor-css', $theme_uri . $editor_css_path, [], $version);
+      wp_enqueue_style('agenticwp-editor-css', $theme_uri . $editor_css_path, [], $version);
     }
 
     // Admin CSS
-    $admin_css_path = '/static/dist/admin.css';
+    $admin_css_path = '/assets/dist/admin.css';
     if (file_exists($theme_dir . $admin_css_path)) {
       $version = filemtime($theme_dir . $admin_css_path);
-      wp_enqueue_style('basicwp-admin-css', $theme_uri . $admin_css_path, [], $version);
+      wp_enqueue_style('agenticwp-admin-css', $theme_uri . $admin_css_path, [], $version);
     }
 
     // Admin JS
-    $admin_js_path = '/static/dist/admin.js';
+    $admin_js_path = '/assets/dist/admin.js';
     if (file_exists($theme_dir . $admin_js_path)) {
       $version = filemtime($theme_dir . $admin_js_path);
-      wp_enqueue_script('basicwp-admin-js', $theme_uri . $admin_js_path, ['jquery'], $version, true);
+      wp_enqueue_script('agenticwp-admin-js', $theme_uri . $admin_js_path, ['jquery'], $version, true);
     }
   }
 }
 
 // Initialize the Enqueue class.
-new Enqueue();
+new Kevinlearynet_Enqueue();

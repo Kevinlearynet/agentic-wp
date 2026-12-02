@@ -1,6 +1,6 @@
 <?php
 
-namespace BasicWP;
+namespace AgenticWP;
 
 get_header();
 the_post();

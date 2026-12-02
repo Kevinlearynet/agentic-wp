@@ -3,8 +3,6 @@
  * Remove cruft
  */
 
-namespace BasicWP;
-
 /**
  * Disable Emoji's
  */

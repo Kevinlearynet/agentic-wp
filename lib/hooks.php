@@ -1,7 +1,5 @@
 <?php
 
-namespace BasicWP;
-
 /**
  * Navigation
  */
@@ -15,45 +13,16 @@ function after_setup_theme() {
 add_action('after_setup_theme', __NAMESPACE__ . '\\after_setup_theme');
 
 /**
- * Browsersync
+ * Remove tools menu items
  */
-add_action('wp_footer', function () {
-  if (wp_get_environment_type() === 'production') {
-    return;
-  }
-
-  ?>
-    <script id="__bs_script__">//<![CDATA[
-    (function() {
-        try {
-            var script = document.createElement('script');
-            if ('async') {
-                script.async = true;
-            }
-            script.src = 'http://HOST:3000/browser-sync/browser-sync-client.js?v=3.0.4'.replace("HOST", location.hostname);
-            if (document.body) {
-                document.body.appendChild(script);
-            } else if (document.head) {
-                document.head.appendChild(script);
-            }
-        } catch (e) {
-            console.error("Browsersync: could not append script tag", e);
-        }
-    })()
-    //]]></script>
-    <?php
-}, 100);
-
-/**
- * Basic SEO
- *
- * {Site URL}: {Title}
- */
-add_filter('wp_title', function ($title) {
-  $site_name = get_bloginfo('name');
-
-  return "{$site_name}: {$title}";
-});
+function remove_tools_menu_items() {
+  add_action('admin_menu', function () {
+    remove_submenu_page('tools.php', 'tools.php');
+    remove_submenu_page('tools.php', 'export-personal-data.php');
+    remove_submenu_page('tools.php', 'erase-personal-data.php');
+  }, 999);
+}
+add_action('init', 'remove_tools_menu_items');
 
 /**
  * Excerpt
@@ -61,6 +30,105 @@ add_filter('wp_title', function ($title) {
 add_filter('excerpt_more', function () {
   return '&hellip;';
 });
+
+/**
+ * Set discussion settings
+ */
+function set_discussion_settings() {
+  if (get_option('default_pingback_flag') !== '0') {
+    update_option('default_pingback_flag', 0);
+    update_option('default_ping_status', 'closed');
+    update_option('default_comment_status', 'closed');
+    update_option('comment_registration', 1);
+    update_option('close_comments_for_old_posts', 1);
+    update_option('close_comments_days_old', 0);
+    update_option('thread_comments', 0);
+    update_option('comment_moderation', 1);
+  }
+}
+add_action('admin_init', 'set_discussion_settings');
+
+/**
+ * Remove appearance > design menu
+ */
+function remove_design_menu() {
+  add_action('admin_menu', function () {
+    remove_submenu_page('themes.php', 'site-editor.php');
+  }, 999);
+}
+add_action('init', 'remove_design_menu');
+
+/**
+ * Remove customizer entirely
+ */
+function remove_customizer() {
+  add_action('admin_menu', function () {
+    global $submenu;
+    if (isset($submenu['themes.php'])) {
+      foreach ($submenu['themes.php'] as $index => $item) {
+        if (in_array('customize', $item)) {
+          unset($submenu['themes.php'][$index]);
+        }
+      }
+    }
+  }, 999);
+
+  add_action('admin_bar_menu', function ($wp_admin_bar) {
+    $wp_admin_bar->remove_node('customize');
+  }, 999);
+
+  add_action('admin_init', function () {
+    global $pagenow;
+    if ($pagenow === 'customize.php') {
+      wp_redirect(admin_url());
+      exit;
+    }
+  });
+
+  add_filter('map_meta_cap', function ($caps, $cap) {
+    if ($cap === 'customize') {
+      return ['do_not_allow'];
+    }
+
+    return $caps;
+  }, 10, 2);
+}
+add_action('init', 'remove_customizer');
+
+/**
+ * Remove commenting system entirely
+ */
+function remove_comments_system() {
+  remove_post_type_support('post', 'comments');
+  remove_post_type_support('page', 'comments');
+
+  add_filter('comments_open', '__return_false', 20, 2);
+  add_filter('pings_open', '__return_false', 20, 2);
+  add_filter('comments_array', '__return_empty_array', 10, 2);
+
+  add_action('admin_menu', function () {
+    remove_menu_page('edit-comments.php');
+  });
+
+  add_action('admin_bar_menu', function ($wp_admin_bar) {
+    $wp_admin_bar->remove_node('comments');
+  }, 999);
+
+  add_action('admin_init', function () {
+    global $pagenow;
+    if ($pagenow === 'edit-comments.php') {
+      wp_redirect(admin_url());
+      exit;
+    }
+    remove_meta_box('dashboard_recent_comments', 'dashboard', 'normal');
+  });
+
+  add_action('wp_before_admin_bar_render', function () {
+    global $wp_admin_bar;
+    $wp_admin_bar->remove_menu('comments');
+  });
+}
+add_action('init', 'remove_comments_system');
 
 /**
  * Disable Emoji's

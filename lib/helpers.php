@@ -1,90 +1,191 @@
 <?php
 
-namespace BasicWP;
-
-use Twig\Environment;
-use Twig\Extension\DebugExtension;
-use Twig\Loader\FilesystemLoader;
-use Twig\Markup;
-use Twig\TwigFunction;
+namespace AgenticWP;
 
 /**
- * Render a Twig template within a WordPress template file.
+ * Render a PHP view within a WordPress template file.
  *
- * @param string $template the Twig template file (relative to the views directory)
- * @param array  $context  context variables to pass to the Twig template
+ * Views live in the /views directory and are plain PHP partials. Every view is
+ * wrapped in views/layout.php, which pulls in the header and footer partials.
+ * Context keys become local variables inside the view.
+ *
+ * @param string $template the view file (relative to the views directory, extension optional)
+ * @param array  $context  variables to expose to the view
  */
 function render_view($template, $context = []) {
-  global $post;
-
   $views_dir = get_stylesheet_directory() . '/views';
-  $loader = new FilesystemLoader($views_dir);
-  $is_prod = (wp_get_environment_type() === 'production');
 
-  $twig = new Environment($loader, [
-    'cache' => false,
-    'auto_reload' => true,
-    'debug' => true,
-  ]);
-
-  // Extensions
-  if (!$is_prod) {
-    $twig->addExtension(new DebugExtension());
+  if (!str_ends_with($template, '.php')) {
+    $template .= '.php';
   }
 
-  // Global context
-  $twig->addGlobal('site_name', get_bloginfo('name'));
-  $twig->addGlobal('site_description', get_bloginfo('description'));
-  $twig->addGlobal('site_url', get_bloginfo('url'));
-  $twig->addGlobal('theme_dir', get_stylesheet_directory());
-  $twig->addGlobal('theme_url', get_stylesheet_directory_uri());
-  $twig->addGlobal('primary_nav', wp_get_nav_menu_items('primary'));
-
-  $title = is_singular() ? get_the_title() : get_the_archive_title();
-  if ($title) {
-    $twig->addGlobal('title', $title);
+  $view_file = $views_dir . '/' . $template;
+  if (!file_exists($view_file)) {
+    return;
   }
 
-  $thumbnail = get_the_post_thumbnail('full');
-  if ($thumbnail) {
-    $twig->addGlobal('thumbnail', $thumbnail);
+  extract(array_merge(view_globals(), $context), EXTR_SKIP);
+
+  include $views_dir . '/layout.php';
+}
+
+/**
+ * Variables available to every view.
+ */
+function view_globals() {
+  return [
+    'site_name' => get_bloginfo('name'),
+    'site_description' => get_bloginfo('description'),
+    'site_url' => get_bloginfo('url'),
+    'theme_dir' => get_stylesheet_directory(),
+    'theme_url' => get_stylesheet_directory_uri(),
+    'primary_nav' => wp_get_nav_menu_items('primary'),
+    'title' => is_singular() ? get_the_title() : get_the_archive_title(),
+    'thumbnail' => get_the_post_thumbnail(null, 'full'),
+    'content' => apply_filters('the_content', get_the_content()),
+    'date' => get_the_date(),
+    'acf' => function_exists('get_fields') ? get_fields() : [],
+    'main_class' => '',
+  ];
+}
+
+/**
+ * Flatten the current post into an array a view can loop over.
+ *
+ * @param int|null $post_id defaults to the current post in the loop
+ */
+function post_summary($post_id = null) {
+  $post_id = $post_id ? $post_id : get_the_ID();
+
+  $category = [];
+  $terms = get_the_category($post_id);
+  if ($terms && !is_wp_error($terms)) {
+    $category = [
+      'name' => $terms[0]->name,
+      'slug' => $terms[0]->slug,
+      'url' => get_category_link($terms[0]->term_id),
+    ];
   }
 
-  $content = get_the_content();
-  if ($content) {
-    $twig->addGlobal('content', new Markup(apply_filters('the_content', $content), 'UTF-8'));
+  $thumbnail_id = get_post_thumbnail_id($post_id);
+  $img_alt = get_post_meta($thumbnail_id, '_wp_attachment_image_alt', true);
+
+  return [
+    'id' => $post_id,
+    'title' => get_the_title($post_id),
+    'url' => get_permalink($post_id),
+    'excerpt' => wp_strip_all_tags(get_the_excerpt($post_id), true),
+    'img' => [
+      'url' => get_the_post_thumbnail_url($post_id, 'full'),
+      'alt' => $img_alt ? $img_alt : get_the_title($post_id),
+    ],
+    'author' => [
+      'name' => get_the_author_meta('display_name', get_post_field('post_author', $post_id)),
+      'url' => get_author_posts_url(get_post_field('post_author', $post_id)),
+    ],
+    'date' => [
+      'published' => get_the_date('', $post_id),
+      'modified' => get_the_modified_date('', $post_id),
+    ],
+    'category' => $category,
+  ];
+}
+
+/**
+ * Run the main loop and return a post_summary() for every post.
+ */
+function post_summaries() {
+  $posts = [];
+
+  if (have_posts()) {
+    while (have_posts()) {
+      the_post();
+      $posts[] = post_summary();
+    }
+    rewind_posts();
   }
 
-  $date = get_the_date();
-  if ($date) {
-    $twig->addGlobal('date', $date);
+  return $posts;
+}
+
+/**
+ * Numbered pagination links as an array of markup strings.
+ *
+ * @param int|null $total pages in a secondary query; defaults to the main query
+ * @param int      $current current page number
+ */
+function pagination_links($total = null, $current = 1) {
+  $args = [
+    'type' => 'array',
+    'prev_text' => '&larr; Previous',
+    'next_text' => 'Next &rarr;',
+    'mid_size' => 1,
+  ];
+
+  if ($total !== null) {
+    $args['total'] = (int) $total;
+    $args['current'] = max(1, (int) $current);
   }
 
-  // ACF
-  if (function_exists('get_fields')) {
-    $acf = get_fields();
-    $twig->addGlobal('acf', $acf);
+  $links = paginate_links($args);
+
+  return is_array($links) ? $links : [];
+}
+
+/**
+ * Render an ACF flexible content field, one views/sections/{layout}.php per row.
+ *
+ * Each section partial receives $section (the row's formatted values), $layout
+ * (the layout name) and $index (0-based row counter).
+ *
+ * @param string $field the flexible content field name
+ */
+function render_sections($field = 'sections') {
+  if (!function_exists('have_rows') || !have_rows($field)) {
+    return;
   }
 
-  // Functions
-  $twig->addFunction(new TwigFunction('the_title', function () {
-    return get_the_title();
-  }, ['is_safe' => ['html']]));
+  $sections_dir = get_stylesheet_directory() . '/views/sections';
+  $index = 0;
 
-  $twig->addFunction(new TwigFunction('the_content', function () {
-    ob_start();
-    the_content();
+  while (have_rows($field)) {
+    the_row();
 
-    return ob_get_clean();
-  }, ['is_safe' => ['html']]));
+    $layout = get_row_layout();
+    $partial = $sections_dir . '/' . $layout . '.php';
+    $section = get_row(true);
 
-  // Load view and render
-  if (!str_ends_with($template, '.twig')) {
-    $template .= '.twig';
+    if (file_exists($partial)) {
+      include $partial;
+    }
+
+    $index++;
   }
-  $view = $twig->load($template);
+}
 
-  echo $view->render($context);
+/**
+ * Normalize an ACF link field into url/title/target, or null when empty.
+ *
+ * @param mixed $link an ACF link array, a URL string, or empty
+ */
+function link_parts($link) {
+  if (empty($link)) {
+    return null;
+  }
+
+  if (is_string($link)) {
+    return ['url' => $link, 'title' => 'Learn more', 'target' => ''];
+  }
+
+  if (empty($link['url'])) {
+    return null;
+  }
+
+  return [
+    'url' => $link['url'],
+    'title' => !empty($link['title']) ? $link['title'] : 'Learn more',
+    'target' => !empty($link['target']) ? $link['target'] : '',
+  ];
 }
 
 /**

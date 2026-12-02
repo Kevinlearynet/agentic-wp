@@ -1,0 +1,227 @@
+/**
+ * 404 — animated "signal lost" scene
+ */
+.lost {
+  max-width: 900px;
+  margin: 0 auto;
+  text-align: center;
+
+  &__scene {
+    position: relative;
+    margin: 0 auto 2rem;
+    max-width: 640px;
+  }
+
+  &__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  &__stars circle {
+    fill: #0000ff;
+    opacity: 0.25;
+    animation: lost-twinkle 4s ease-in-out infinite;
+  }
+
+  @for $i from 1 through 10 {
+    &__stars circle:nth-child(#{$i}) {
+      animation-delay: #{$i * 0.37}s;
+      transform-origin: center;
+    }
+  }
+
+  &__glow {
+    animation: lost-pulse 6s ease-in-out infinite;
+    transform-origin: 320px 180px;
+  }
+
+  &__orbit {
+    transform-origin: 320px 180px;
+    animation: lost-orbit 14s linear infinite;
+  }
+
+  &__satellite {
+    rect {
+      fill: #fff;
+      stroke: #0000ff;
+      stroke-width: 3;
+    }
+
+    line {
+      stroke: #0000ff;
+      stroke-width: 3;
+    }
+  }
+
+  &__satellite-ping {
+    fill: #00c07a;
+    animation: lost-ping 1.6s ease-out infinite;
+    transform-origin: center;
+  }
+
+  &__digits {
+    font-family: "Hanken Grotesk", sans-serif;
+    font-size: 190px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    fill: none;
+    stroke: url(#lost-sweep);
+    stroke-width: 3;
+    stroke-dasharray: 1400;
+    stroke-dashoffset: 1400;
+    animation:
+      lost-draw 2.4s cubic-bezier(0.65, 0, 0.35, 1) forwards,
+      lost-fill 2.4s ease-out 1.6s forwards;
+  }
+
+  &__wave {
+    stroke: #0000ff;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 14 18;
+    opacity: 0.5;
+    animation: lost-march 1.8s linear infinite;
+  }
+
+  &__title {
+    font-size: clamp(32px, 5vw, 52px);
+    margin: 0 0 0.5rem;
+  }
+
+  &__text {
+    font-size: clamp(16px, 1.6vw, 19px);
+    max-width: 46ch;
+    margin: 0 auto 2rem;
+    opacity: 0.75;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: center;
+
+    form {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    input[type="search"] {
+      font: inherit;
+      font-size: 0.95rem;
+      padding: 0.75rem 1rem;
+      border: 2px solid rgba(0, 0, 0, 0.15);
+      background: #fff;
+      min-width: 220px;
+    }
+
+    input[type="submit"],
+    button {
+      font: inherit;
+      font-size: 0.95rem;
+      padding: 0.75rem 1.25rem;
+      border: 2px solid #0000ff;
+      background: #fff;
+      color: #0000ff;
+      cursor: pointer;
+      transition: background 200ms, color 200ms;
+
+      &:hover {
+        background: #0000ff;
+        color: #fff;
+      }
+    }
+  }
+
+  &__button {
+    display: inline-block;
+    padding: 0.75rem 1.5rem;
+    background: #0000ff;
+    color: #fff;
+    font-weight: 600;
+    transition: transform 200ms, background 200ms;
+
+    &:hover {
+      color: #fff;
+      background: #00c07a;
+      transform: translateY(-2px);
+    }
+  }
+}
+
+@keyframes lost-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes lost-fill {
+  to {
+    fill: url(#lost-sweep);
+    fill-opacity: 0.12;
+  }
+}
+
+@keyframes lost-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes lost-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes lost-pulse {
+  0%,
+  100% {
+    transform: scale(0.9);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes lost-ping {
+  0% {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes lost-march {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lost__digits {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+
+  .lost__stars circle,
+  .lost__glow,
+  .lost__orbit,
+  .lost__satellite-ping,
+  .lost__wave {
+    animation: none;
+  }
+}

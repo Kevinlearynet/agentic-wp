@@ -2,10 +2,7 @@
 /**
  * Custom Post Types & Taxonomies
  */
-
-namespace BasicWP;
-
-class Resources {
+class Kevinlearynet_Resources {
   public function __construct() {
     add_action('init', [$this, 'register_post_type']);
     add_action('init', [$this, 'register_taxonomy']);
@@ -19,8 +16,8 @@ class Resources {
         'singular_name' => 'Resource',
         'menu_name' => 'Resources',
         'name_admin_bar' => 'Resource',
-        'add_new' => 'Add New Resource',
-        'add_new_item' => 'Add New Resource',
+        'add_new' => 'New Resource',
+        'add_new_item' => 'New Resource',
         'edit_item' => 'Edit Resource',
         'new_item' => 'New Resource',
         'view_item' => 'View Resource',
@@ -30,7 +27,7 @@ class Resources {
       ],
       'public' => true,
       'has_archive' => true,
-      'rewrite' => ['slug' => 'resources'],
+      'rewrite' => ['slug' => 'resources/%resource_type%', 'with_front' => false],
       'supports' => ['title', 'editor', 'excerpt', 'thumbnail', 'revisions', 'custom-fields'],
       'menu_position' => 20,
       'menu_icon' => 'dashicons-hammer',
@@ -49,9 +46,9 @@ class Resources {
         'parent_item_colon' => 'Parent Resource Type:',
         'edit_item' => 'Edit Resource Type',
         'update_item' => 'Update Resource Type',
-        'add_new_item' => 'Add New Resource Type',
+        'add_new_item' => 'New Resource Type',
         'new_item_name' => 'New Resource Type Name',
-        'menu_name' => 'Resource Types',
+        'menu_name' => 'Types',
       ],
       'public' => true,
       'hierarchical' => true,
@@ -59,24 +56,35 @@ class Resources {
       'rewrite' => [
         'slug' => 'resources',
         'with_front' => false,
-        'hierarchical' => true,
+        'hierarchical' => false,
       ],
       'show_in_rest' => true,
     ]);
   }
 
+  /**
+   * Swap the %resource_type% rewrite tag for the post's first term.
+   *
+   * Posts with no term fall back to /resources/uncategorized/{slug}/, which the
+   * same rewrite rule still resolves.
+   *
+   * @param string  $post_link
+   * @param WP_Post $post
+   */
   public function post_type_link($post_link, $post) {
-    if ($post->post_type === 'resources') {
-      $terms = get_the_terms($post->ID, 'resource_type');
-      if ($terms && !is_wp_error($terms)) {
-        $term_slug = $terms[0]->slug;
-
-        return home_url("resources/{$term_slug}/{$post->post_name}");
-      }
+    if ($post->post_type !== 'resources' || strpos($post_link, '%resource_type%') === false) {
+      return $post_link;
     }
 
-    return $post_link;
+    $term_slug = 'uncategorized';
+    $terms = get_the_terms($post->ID, 'resource_type');
+
+    if ($terms && !is_wp_error($terms)) {
+      $term_slug = $terms[0]->slug;
+    }
+
+    return str_replace('%resource_type%', $term_slug, $post_link);
   }
 }
 
-new Resources();
+new Kevinlearynet_Resources();

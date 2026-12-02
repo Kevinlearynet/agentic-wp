@@ -1,0 +1,59 @@
+/**
+ * Theme styles
+ */
+body {
+  font-family: sans-serif;
+}
+
+// Profile
+#profile-page {
+  hr.wp-header-end {
+    display: none !important;
+  }
+  .form-table {
+    margin-top: 0;
+  }
+  input.readonly,
+  input[readonly],
+  textarea.readonly,
+  textarea[readonly] {
+    background-color: #e3e3e3;
+    color: #888;
+  }
+  h2 {
+    display: none;
+  }
+  table:first-of-type {
+    display: none;
+  }
+  #user-admin-color-wrap,
+  #user-syntax-highlighting-wrap,
+  .user-comment-shortcuts-wrap,
+  .show-admin-bar,
+  .user-language-wrap,
+  .user-profile h2,
+  .user-user-login-wrap,
+  .user-nickname-wrap {
+    display: none;
+  }
+  label[for="display_name"] {
+    font-size: 0px;
+    line-height: 0px;
+    &:after {
+      font-size: 14px;
+      content: "Display Name";
+      display: block;
+      margin-top: -8px;
+    }
+  }
+  label[for="email"] {
+    &:after {
+      font-size: 14px;
+      content: "*";
+      margin-top: -8px;
+    }
+    .description {
+      display: none;
+    }
+  }
+}

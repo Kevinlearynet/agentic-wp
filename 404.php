@@ -3,9 +3,8 @@
  * Page Not Found
  */
 
-namespace BasicWP;
+namespace AgenticWP;
 
 get_header();
-the_post();
-render_view('404', []);
+render_view('404', ['main_class' => 'main--lost']);
 get_footer();
