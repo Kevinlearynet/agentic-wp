@@ -1,91 +1,77 @@
 <?php
-
+/**
+ * Enqueue theme CSS and JS.
+ *
+ * To add an asset, add one row to $frontend or $backend. Files are
+ * cache-busted with filemtime() and skipped when missing.
+ */
 class Kevinlearynet_Enqueue {
   /**
-   * Initialize hooks to enqueue scripts and styles.
+   * Front end assets: handle => path relative to the theme root.
+   *
+   * @var array
+   */
+  private $frontend = [
+    'agenticwp-theme-css' => '/assets/dist/theme.css',
+    'agenticwp-theme-js' => '/assets/js/theme.js',
+  ];
+
+  /**
+   * Admin and block editor assets: handle => path relative to the theme root.
+   *
+   * @var array
+   */
+  private $backend = [
+    'agenticwp-editor-css' => '/assets/dist/editor.css',
+    'agenticwp-admin-css' => '/assets/dist/admin.css',
+    'agenticwp-admin-js' => '/assets/js/admin.js',
+  ];
+
+  /**
+   * Hook the enqueue callbacks.
    */
   public function __construct() {
     add_action('wp_enqueue_scripts', [$this, 'enqueue_frontend_assets']);
     add_action('admin_enqueue_scripts', [$this, 'enqueue_backend_assets']);
-    add_action('wp_head', [$this, 'importmap'], 0);
-  }
-
-  public function importmap() {
-    $importmap = file_get_contents(get_stylesheet_directory() . '/assets/dist/importmap.json');
-    $importmap = json_encode(json_decode($importmap));
-    ?>
-    <script type="importmap">
-    <?php echo $importmap; ?>
-    </script>
-    <?php
   }
 
   /**
-   * Enqueue frontend CSS and JS files.
+   * Enqueue front end CSS and JS.
    */
   public function enqueue_frontend_assets() {
-    $theme_dir = get_stylesheet_directory();
-    $theme_uri = get_stylesheet_directory_uri();
-
-    // CSS
-    $css_path = '/assets/dist/theme.css';
-    if (file_exists($theme_dir . $css_path)) {
-      $version = filemtime($theme_dir . $css_path);
-      wp_enqueue_style('agenticwp-theme-css', $theme_uri . $css_path, [], $version);
-    }
-
-    // JS
-    $dependencies = [ [
-      'id' => 'jquery',
-      'import' => 'static',
-    ], [
-      'id' => 'module-1',
-      'import' => 'dynamic',
-    ], [
-      'id' => 'module-2',
-      'import' => 'dynamic',
-    ], [
-      'id' => 'module-3',
-      'import' => 'dynamic',
-    ] ];
-    $js_path = '/assets/js/theme.js';
-    if (file_exists($theme_dir . $js_path)) {
-      $version = filemtime($theme_dir . $js_path);
-      wp_enqueue_script('agenticwp-theme-js', $theme_uri . $js_path, ['jquery'], $version, true);
-    }
+    $this->enqueue($this->frontend);
   }
 
   /**
-   * Enqueue backend (admin/editor) CSS and JS files.
-   *
-   * @param string $hook the current admin page hook
+   * Enqueue admin and editor CSS and JS.
    */
-  public function enqueue_backend_assets($hook) {
+  public function enqueue_backend_assets() {
+    $this->enqueue($this->backend);
+  }
+
+  /**
+   * Enqueue each existing file as a style (.css) or footer script (.js, depends on jQuery).
+   *
+   * @param array $assets handle => path relative to the theme root
+   */
+  private function enqueue($assets) {
     $theme_dir = get_stylesheet_directory();
     $theme_uri = get_stylesheet_directory_uri();
 
-    // Editor CSS
-    $editor_css_path = '/assets/dist/editor.css';
-    if (file_exists($theme_dir . $editor_css_path)) {
-      $version = filemtime($theme_dir . $editor_css_path);
-      wp_enqueue_style('agenticwp-editor-css', $theme_uri . $editor_css_path, [], $version);
-    }
+    foreach ($assets as $handle => $path) {
+      if (!file_exists($theme_dir . $path)) {
+        continue;
+      }
 
-    // Admin CSS
-    $admin_css_path = '/assets/dist/admin.css';
-    if (file_exists($theme_dir . $admin_css_path)) {
-      $version = filemtime($theme_dir . $admin_css_path);
-      wp_enqueue_style('agenticwp-admin-css', $theme_uri . $admin_css_path, [], $version);
-    }
+      $version = filemtime($theme_dir . $path);
 
-    // Admin JS
-    $admin_js_path = '/assets/dist/admin.js';
-    if (file_exists($theme_dir . $admin_js_path)) {
-      $version = filemtime($theme_dir . $admin_js_path);
-      wp_enqueue_script('agenticwp-admin-js', $theme_uri . $admin_js_path, ['jquery'], $version, true);
+      if (str_ends_with($path, '.css')) {
+        wp_enqueue_style($handle, $theme_uri . $path, [], $version);
+      } else {
+        wp_enqueue_script($handle, $theme_uri . $path, ['jquery'], $version, true);
+      }
     }
   }
 }
 
-// Initialize the Enqueue class.
 new Kevinlearynet_Enqueue();

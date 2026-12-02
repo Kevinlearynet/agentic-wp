@@ -1,5 +1,16 @@
 /**
- * Theme styles
+ * Theme styles: one @use per partial, in cascade order.
+ * Add a new partial as _name.scss and list it here.
  */
-@import "typography", "site-header", "site-footer", "layout", "post-list", "hero", "archive", "entry",
-  "news-press", "sections", "form", "404";
+@use "typography";
+@use "site-header";
+@use "site-footer";
+@use "layout";
+@use "post-list";
+@use "hero";
+@use "archive";
+@use "entry";
+@use "news-press";
+@use "sections";
+@use "form";
+@use "404" as not-found; // a namespace cannot start with a digit

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Compile SCSS to assets/dist. This is the whole build.
+#
+#   bin/build
+
+cd "$(dirname "$0")/.." || exit 1
+
+for name in theme admin editor; do
+  sass --style=compressed --no-source-map "assets/scss/$name.scss" "assets/dist/$name.css" || exit 1
+done
+
+echo "OK"

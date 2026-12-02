@@ -1,5 +1,10 @@
 <?php
 /**
+ * Admin-only behavior: tags removal, settings screens, list ordering,
+ * dashboard widgets and the "Sane Defaults" widget.
+ */
+
+/**
  * Remove tags entirely
  */
 function remove_tags_entirely() {
@@ -89,7 +94,6 @@ function remove_default_dashboard_widgets() {
   remove_meta_box('dashboard_activity', 'dashboard', 'normal');
   remove_meta_box('dashboard_primary', 'dashboard', 'side');
   remove_meta_box('pending_updates_overview_widget', 'dashboard', 'normal');
-
 }
 add_action('wp_dashboard_setup', 'remove_default_dashboard_widgets', 999);
 
@@ -124,6 +128,30 @@ function filter_menu_quick_search($args) {
   return $args;
 }
 add_action('wp_ajax_menu-quick-search', 'filter_menu_quick_search', 1);
+
+/**
+ * Close comments, pingbacks and trackbacks in Settings > Discussion.
+ */
+function apply_discussion_defaults() {
+  update_option('default_pingback_flag', 0);
+  update_option('default_ping_status', 'closed');
+  update_option('default_comment_status', 'closed');
+  update_option('comment_registration', 1);
+  update_option('close_comments_for_old_posts', 1);
+  update_option('close_comments_days_old', 0);
+  update_option('thread_comments', 0);
+  update_option('comment_moderation', 1);
+}
+
+/**
+ * Apply the discussion defaults once, the first time wp-admin loads.
+ */
+function set_discussion_settings() {
+  if (get_option('default_pingback_flag') !== '0') {
+    apply_discussion_defaults();
+  }
+}
+add_action('admin_init', 'set_discussion_settings');
 
 /**
  * Render sane defaults widget
@@ -165,14 +193,7 @@ function handle_sane_defaults_update() {
     wp_die('Unauthorized');
   }
 
-  update_option('default_pingback_flag', 0);
-  update_option('default_ping_status', 'closed');
-  update_option('default_comment_status', 'closed');
-  update_option('comment_registration', 1);
-  update_option('close_comments_for_old_posts', 1);
-  update_option('close_comments_days_old', 0);
-  update_option('thread_comments', 0);
-  update_option('comment_moderation', 1);
+  apply_discussion_defaults();
 
   update_option('thumbnail_size_w', 9999);
   update_option('thumbnail_size_h', 9999);

@@ -1,50 +1,32 @@
 # AGENTS.md
 
-Guidance for AI coding agents (Claude Code, OpenAI Codex, Gemini CLI) working in this repository. `CLAUDE.md` and `GEMINI.md` import this file, so edit it here only.
+Guidance for AI coding agents (Claude Code, OpenAI Codex, Gemini CLI). `CLAUDE.md` and `GEMINI.md` import this file, so edit it here only. Keep it short: it is loaded into every session.
 
-## What this repo is
+## What this is
 
-A minimal custom WordPress theme using plain-PHP view partials. The repo root is the theme folder: clone it to `wp-content/themes/agentic-wp/` inside a WordPress install.
-
-WordPress core and plugins (ACF Pro) live outside this repo. Don't edit core or plugin files; work happens in the theme.
-
-## Environment
-
-- Runs inside any local WordPress install. Substitute your own local site URL wherever a URL is needed.
-- Set `WP_ENVIRONMENT_TYPE` to `development` in `wp-config.php` locally; templates key off it for dev-only behavior.
-- Configuration lives in WordPress constants in `wp-config.php`. There is no `.env` file.
+A minimal classic WordPress theme. Plain PHP views, no template engine, no PHP or npm dependencies. The repo root is the theme folder (`wp-content/themes/agentic-wp/`). Requires ACF Pro. Never edit WordPress core or plugins.
 
 ## Commands
 
 ```bash
-# WP-CLI from the WordPress install root
-wp plugin list
-wp rewrite flush        # after touching CPT/taxonomy rewrite rules
-wp cache flush
+bin/check                       # lint PHP + compile-check SCSS. Prints failures only, then OK or FAILED
+bin/check https://site.test     # same, plus HTTP smoke test of key routes (add extra routes as args)
+bin/build                       # compile SCSS to assets/dist (the whole build)
+wp rewrite flush                # after changing any post type or taxonomy
 ```
 
-```bash
-# Compile SCSS (dart-sass)
-cd assets/scss
-sass --style=compressed --no-source-map theme.scss ../dist/theme.css
-```
+Run `bin/check` after every change. Run `bin/build` after editing SCSS. There is no test suite, linter config, or CI.
 
-There is no npm/webpack/vite and no build tool config. The `sass` command above is the whole build; run it once per entry file you changed. dart-sass warns about the legacy `@import` in `theme.scss`; the warnings are noise, not failures.
+## Working efficiently
 
-Asset mappings:
-- `assets/scss/{theme,admin,editor}.scss` → `assets/dist/{theme,admin,editor}.css` (compiled CSS is committed)
-- `assets/js/theme.js` is enqueued as is, with no build step
-- Partials (`_hero`, `_layout`, `_post-list`, `_site-header`, `_site-footer`, `_typography`) are imported by `theme.scss`; do not link them into HTML.
-
-The theme has no PHP dependencies — `composer.json` exists for metadata only, and there is nothing to `composer install`. Templating is plain PHP; no build or compile step touches `views/`.
-
-No test suite, linter config, or CI in this repo. Smoke-test changes with `php -l` plus `curl -sk` against your local site URL.
+- `functions.php` is the index of `lib/`. Read it first.
+- Do not read or grep `assets/dist/` (minified build output) or `config/group_page_sections.json` in full (800+ lines; search it for the layout name).
+- No caches and no compile step for PHP: edit, reload, done.
+- Follow the recipe below for the task instead of exploring.
 
 ## Architecture
 
-### PHP template → view partial
-
-Every WordPress template file is a thin controller. It calls `get_header()`, runs the loop / builds a plain-array context, hands it to `AgenticWP\render_view()`, then `get_footer()`.
+Every root template is a thin controller: query and shape data, then hand a plain array to one view.
 
 ```php
 namespace AgenticWP;
@@ -54,67 +36,92 @@ render_view('single', ['key' => $value]);
 get_footer();
 ```
 
-`render_view()` (`lib/helpers.php`) resolves the name to `views/<name>.php`, merges `view_globals()` with the passed context, `extract()`s it into local scope, and includes `views/layout.php` — which pulls in `views/header.php`, the view (via `$view_file`), and `views/footer.php`. No template engine, no compile step, no cache.
+`render_view($name, $context)` (`lib/helpers.php`) merges `view_globals()` with `$context`, extracts it into local variables, and includes `views/layout.php`, which wraps `views/<name>.php` in `views/header.php` and `views/footer.php`.
 
-`view_globals()` supplies to every view: `site_name`, `site_description`, `site_url`, `theme_dir`, `theme_url`, `primary_nav`, `title`, `thumbnail`, `content` (already through `the_content` filters), `date`, and `acf` (all `get_fields()` when ACF is active).
+`view_globals()` gives every view: `site_name`, `site_description`, `site_url`, `theme_dir`, `theme_url`, `primary_nav`, `title`, `thumbnail`, `content`, `date`, `acf` (all `get_fields()`), `main_class`.
 
-Consequence: **prefer adding a key to `view_globals()` over threading data through every template** — but data that needs per-post shaping (see `index.php` building a `$_posts` array, `search.php` a `$results` array) belongs in the PHP controller, not in the view.
+Rules:
 
-Views are output only: escape with `esc_html()` / `esc_url()` / `esc_attr()`, use the alternative syntax (`<?php if (...) : ?>` … `<?php endif; ?>`), and keep queries and data massaging in the controller. `$content` and `$thumbnail` are pre-filtered HTML — echo them raw.
+- **Controllers** (root `*.php`) own queries and data shaping. **Views** (`views/`) only output.
+- In views: escape with `esc_html()` / `esc_url()` / `esc_attr()` and use alternative syntax (`<?php if (...) : ?>`). `$content` and `$thumbnail` are pre-filtered HTML, echo them raw.
+- Data every view needs goes in `view_globals()`. Per-template data goes in the controller.
+- Root `header.php` / `footer.php` only emit the HTML shell plus `wp_head()` / `wp_footer()`. Visible header and footer markup is in `views/`.
 
-The view name is passed without the `.php` extension (appended if missing). Note `front-page.php` renders `front_page.php` — underscore, not hyphen — and view files share names with root template files, so be explicit about `views/index.php` vs the theme-root `index.php`.
-
-`header.php` / `footer.php` at the theme root only emit the `<html><head>`/`</body>` shell plus `wp_head()` / `wp_footer()`; the visible header/footer markup lives in `views/`.
-
-### Templates and views
-
-| Root controller | View | Notes |
+| Controller | View | Notes |
 | --- | --- | --- |
-| `index.php` | `views/index.php` | Blog list; uses `post_summaries()` |
+| `index.php` | `views/index.php` | Blog list |
 | `archive.php` | `views/archive.php` | Categories, authors, dates, CPT archives |
-| `archive-news.php` | `views/news_press.php` | `/news-press/` — News + Press combined |
+| `archive-news.php` | `views/news_press.php` | `/news-press/`, News + Press combined |
 | `search.php` | `views/search.php` | |
 | `single.php` | `views/single.php` | Posts and every CPT without its own template |
 | `page.php` | `views/page.php` | |
-| `front-page.php` | `views/front_page.php` | |
+| `front-page.php` | `views/front_page.php` | Underscore, not hyphen |
 | `template-flexible.php` | `views/flexible.php` | Page template "Flexible Sections" |
-| `404.php` | `views/404.php` | Animated SVG scene; do **not** call `the_post()` here — the 404 query has no posts and `next_post()` warns |
+| `404.php` | `views/404.php` | Do not call `the_post()` here |
 
-Shared markup lives in `views/partials/` (`post-list.php`, `pagination.php`), included directly with `include __DIR__ . '/partials/...'`.
+### lib/
 
-Reusable data shaping lives in `lib/helpers.php`: `post_summary()` / `post_summaries()` flatten the loop into arrays for views, `pagination_links($total, $current)` returns markup strings (pass `$total` only for secondary queries), `link_parts()` normalizes ACF link fields.
+| File | Owns |
+| --- | --- |
+| `helpers.php` | `namespace AgenticWP`: `render_view()`, `view_globals()`, `post_summary()`, `post_summaries()`, `pagination_links()`, `render_sections()`, `link_parts()` |
+| `hooks.php` | Theme supports, nav menus (`header`, `footer`), content filters |
+| `cleanup.php` | **Every** removal of WordPress behavior (head tags, emoji, comments, customizer, admin menus) |
+| `admin.php` | Admin-only behavior and the "Sane Defaults" dashboard widget |
+| `enqueue.class.php` | CSS and JS, one array row per asset |
+| `acf.class.php` | ACF local JSON load and save path: `config/` |
+| `resources.class.php`, `team.class.php`, `news.class.php`, `press.class.php` | One post type each |
+| `forms.class.php`, `forms-list-table.class.php` | Front end forms, submissions table and admin screen |
 
-### Flexible content page building
+Naming: `helpers.php` and root controllers use `namespace AgenticWP`. Other lib functions are global with an `agenticwp_` prefix or a descriptive name. Classes are global with a `Kevinlearynet_` prefix and are instantiated at the bottom of their file.
 
-`template-flexible.php` renders an ACF flexible content field, one partial per layout:
+## Recipes
 
-- Field group: `config/group_page_sections.json` (ACF local JSON — see `acf.class.php`), field name `sections`, located on `page_template == template-flexible.php`.
-- `AgenticWP\render_sections('sections')` loops the rows and includes `views/sections/{layout}.php`, passing `$section` (row values via `get_row(true)`), `$layout`, and `$index`.
-- Layouts: `hero`, `richtext`, `media_text`, `cards`, `stats`, `cta`. **Adding a layout means two edits** — a layout in the JSON group and a matching `views/sections/{name}.php`. A layout with no partial renders nothing; no error.
-- The template passes `main_class => 'main--flush'` so sections control their own padding. Section styles live in `assets/scss/_sections.scss`.
-- Demo content: the "Flexible Sections Demo" page (`/flexible-demo/`) has one row of every layout.
+**Add a page template or view**
 
-### lib/ loading order
+1. Create the root controller (copy `page.php`), build the context array, call `render_view('<name>', [...])`.
+2. Create `views/<name>.php`. Shared markup goes in `views/partials/` and is included with `include __DIR__ . '/partials/<file>.php'`.
 
-`functions.php` requires, in order: `admin.php`, `helpers.php`, `hooks.php`, `extras.php`, `enqueue.class.php`, `acf.class.php`, `resources.class.php`, `team.class.php`. New files must be added there.
+**Add a flexible content section** (two edits, both required)
 
-- `hooks.php` + `extras.php` — theme supports, nav menu registration (`header`, `footer`), and a large "remove WordPress cruft" surface: comments system, customizer, site editor, emoji, XML-RPC, block library CSS, various `wp_head` outputs. **These two files overlap heavily** (both dequeue block styles, both disable emoji, both filter `wp_img_tag_add_auto_sizes`); check both before adding or debugging a removal.
-- `admin.php` — admin-only cleanup (tags taxonomy removed, dashboard widgets, admin list ordering by `modified`) plus the "Sane Defaults" dashboard widget, which writes discussion/media/permalink/timezone options via `admin_post_update_sane_defaults`.
-- `enqueue.class.php` — `Kevinlearynet_Enqueue`. Cache-busts with `filemtime()`. Prints an ES module `<script type="importmap">` from `assets/dist/importmap.json` at `wp_head` priority 0.
-- `acf.class.php` — points ACF local JSON at `<theme>/config` (both load and save). ACF field groups are meant to live there as JSON, committed to git.
-- CPT classes — `resources.class.php`, `team.class.php`, `news.class.php`, `press.class.php`. All follow the same pattern: a `Kevinlearynet_*` class that hooks `init`, instantiated at the bottom of the file. **Run `wp rewrite flush` after changing any of them.**
-  - Resources nests permalinks as `/resources/{resource_type}/{slug}/` by registering the rewrite slug as `resources/%resource_type%` and swapping the tag in `post_type_link`. The `resource_type` taxonomy must stay `'hierarchical' => false` *in its rewrite args* (the taxonomy itself is hierarchical) or its greedy rule swallows post slugs and 404s every single.
-  - News and Press share one archive at `/news-press/`: `news` registers `has_archive => 'news-press'`, `press` has no archive, and `archive-news.php` calls `Kevinlearynet_News::archive_query()` — a secondary query for both types. Don't move this into `pre_get_posts`: swapping `post_type` on the main query empties the queried object and WordPress falls off `archive-news.php` onto `archive.php`.
-  - News items carry an ACF `external_url` (`config/group_news_source.json`). When set, `Kevinlearynet_News::redirect_external()` 302s the single URL to it and the archive links straight out with `target="_blank"`. `Kevinlearynet_News::external_url($id)` is the accessor.
+1. Add a layout to `config/group_page_sections.json` (copy an existing layout object, give every `key` a new unique value).
+2. Create `views/sections/<layout_name>.php` (copy `views/sections/stats.php`). It receives `$section` (row values), `$layout`, `$index`.
+3. Style it in `assets/scss/_sections.scss`, then `bin/build`. A layout with no partial renders nothing and raises no error.
 
-Namespacing is inconsistent by design of its history: `helpers.php` is `namespace AgenticWP` (as are all root template files, so `render_view()` resolves unqualified), `hooks.php` uses `__NAMESPACE__` in `add_action` while being in the global namespace, and the class files are globally namespaced with a `Kevinlearynet_` prefix. Follow whichever convention the file you're editing already uses.
+**Add a custom post type**
 
-### Known gaps
+1. Copy `lib/team.class.php`, rename the class and post type.
+2. Add a `require_once` under "Content types" in `functions.php`.
+3. `wp rewrite flush`. Singles use `single.php` and archives use `archive.php` unless you add a dedicated controller.
 
-- `enqueue.class.php` enqueues `/assets/dist/admin.js`, which nothing builds, so admin JS never loads. Point it at `/assets/js/admin.js` when touching that code.
+**Add a form or change form fields**
+
+Edit the array in `Kevinlearynet_Forms::forms()` (`lib/forms.class.php`). Field types: `text`, `email`, `tel`, `url`, `select`, `textarea`. Submissions are stored as JSON, so no schema change is needed. Render with `[agenticwp_form form="<slug>"]` or the "Form" section.
+
+**Add CSS or JS**
+
+- CSS: new partial `assets/scss/_<name>.scss`, add `@use "<name>";` to `theme.scss`, run `bin/build`. Class names are BEM (`post-list__item`).
+- JS: edit `assets/js/theme.js` (loaded as is, no build). A new file needs one row in `lib/enqueue.class.php`.
+
+**Remove a WordPress feature**
+
+Add it to the matching section of `lib/cleanup.php`. Nowhere else.
+
+**Add an ACF field group**
+
+Create it in wp-admin. ACF saves it to `config/` as JSON. Commit the JSON.
+
+## Gotchas
+
+- **Resources permalinks** are `/resources/{resource_type}/{slug}/`. The `resource_type` taxonomy must keep `'hierarchical' => false` in its rewrite args (the taxonomy itself is hierarchical) or every resource single 404s.
+- **News + Press archive**: `news` has `has_archive => 'news-press'`, `press` has no archive, and `archive-news.php` runs `Kevinlearynet_News::archive_query()` as a secondary query. Do not move this into `pre_get_posts`: WordPress then falls back to `archive.php`.
+- **News external links**: when the ACF `external_url` field is set, the single URL 302s to it and the archive links out with `target="_blank"`. Use `Kevinlearynet_News::external_url($id)`.
+- **Pagination**: pass `$total` and `$current` to `pagination_links()` only for secondary queries.
+- **Styles print in the footer**: `cleanup.php` unhooks `wp_print_styles` from `wp_head` on purpose.
+- **`primary_nav`** reads the menu named `primary` by name, not by the `header` location.
 
 ## Conventions
 
-- PHP: 2-space indent, single quotes, short array syntax, docblock above each function/method.
-- SCSS/markup: BEM (`post-list__item`, `site-header__nav-link`).
+- PHP: 2-space indent, single quotes, short array syntax, docblock above each function and method.
+- Configuration uses WordPress constants in `wp-config.php`. No `.env` file. Dev-only behavior keys off `WP_ENVIRONMENT_TYPE`.
 - Commit messages: no AI attribution trailers.
+- When you change a pattern, a file's responsibility, or a command, update this file in the same change.

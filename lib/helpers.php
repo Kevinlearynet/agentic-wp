@@ -187,12 +187,3 @@ function link_parts($link) {
     'target' => !empty($link['target']) ? $link['target'] : '',
   ];
 }
-
-/**
- * Remove From Array by Value
- */
-function remove_from_array($value, &$array) {
-  if (($key = array_search($value, $array)) !== false) {
-    unset($array[$key]);
-  }
-}
